@@ -1,0 +1,4 @@
+module USBTetheringBridge {
+    header "include/USBTetheringBridge.h"
+    export *
+}

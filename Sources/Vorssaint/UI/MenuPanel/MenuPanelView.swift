@@ -557,7 +557,7 @@ private enum UtilityPanelItem: String, PanelOrderItem, Identifiable {
     // are migrated once without disturbing the rest of the user's layout.
     case screenshot, quickLauncher, appUpdates, cleaner, homebrew, media, clipboard, windowLayout,
          uninstaller, cleanURL, cleaning, screenOCR, colorPicker, cameraPreview, scratchpad,
-         commandBar, screenRecorder, portManager
+         commandBar, screenRecorder, portManager, androidLink, usbTethering
 
     var id: String { rawValue }
 
@@ -583,6 +583,8 @@ private enum UtilityPanelItem: String, PanelOrderItem, Identifiable {
         case .scratchpad: return .scratchpad
         case .commandBar: return .commandBar
         case .portManager: return .portManager
+        case .androidLink: return .androidLink
+        case .usbTethering: return .usbTethering
         }
     }
 }
@@ -602,6 +604,8 @@ struct UtilitiesSection: View {
     @State private var showRecentCapturesPanel = false
     @State private var showWindowLayoutPanel = false
     @State private var showPortManagerPanel = false
+    @State private var showAndroidLinkPanel = false
+    @State private var showUSBTetheringPanel = false
     @AppStorage(DefaultsKey.panelUtilityCleaning) private var showCleaning = true
     @AppStorage(DefaultsKey.panelUtilityURLCleaner) private var showCleanURL = true
     @AppStorage(DefaultsKey.panelUtilityUninstaller) private var showUninstallerAction = true
@@ -620,6 +624,8 @@ struct UtilitiesSection: View {
     @AppStorage(DefaultsKey.panelUtilityCommandBar) private var showCommandBar = true
     @AppStorage(DefaultsKey.panelUtilityScreenRecorder) private var showScreenRecorder = true
     @AppStorage(DefaultsKey.panelUtilityPortManager) private var showPortManager = true
+    @AppStorage(DefaultsKey.panelUtilityAndroidLink) private var showAndroidLink = true
+    @AppStorage(DefaultsKey.panelUtilityUSBTethering) private var showUSBTethering = true
     @ObservedObject private var recorder = ScreenRecorderService.shared
     @AppStorage(DefaultsKey.clipboardHistoryEnabled) private var clipboardEnabled = false
     @AppStorage(DefaultsKey.panelUtilityOrder) private var utilityOrderRaw = ""
@@ -678,6 +684,16 @@ struct UtilitiesSection: View {
                     PanelInteractionState.shared.viewKeepsPopoverOpen = false
                     showPortManagerPanel = false
                 }
+            } else if showAndroidLinkPanel {
+                PanelAndroidLinkView {
+                    PanelInteractionState.shared.viewKeepsPopoverOpen = false
+                    showAndroidLinkPanel = false
+                }
+            } else if showUSBTetheringPanel {
+                PanelUSBTetheringView {
+                    PanelInteractionState.shared.viewKeepsPopoverOpen = false
+                    showUSBTetheringPanel = false
+                }
             } else {
                 PanelRowGroup(items: items(editing: editing), showsDragHandles: editing) { item in
                     PanelReorderableItem(item: item,
@@ -719,6 +735,8 @@ struct UtilitiesSection: View {
         if showWindowLayoutPanel { return .windowLayout }
         if showAppUpdatesPanel { return .appUpdates }
         if showPortManagerPanel { return .portManager }
+        if showAndroidLinkPanel { return .androidLink }
+        if showUSBTetheringPanel { return .androidLink }
         return nil
     }
 
@@ -728,7 +746,8 @@ struct UtilitiesSection: View {
     private var isHostingUtility: Bool {
         showUninstaller || showCleanerPanel || showURLCleaner || showHomebrewPanel
             || showMediaPanel || showClipboardPanel || showRecentCapturesPanel
-            || showWindowLayoutPanel || showAppUpdatesPanel || showPortManagerPanel
+            || showWindowLayoutPanel || showAppUpdatesPanel || showPortManagerPanel || showAndroidLinkPanel
+            || showUSBTetheringPanel
     }
 
     /// Homebrew browsing behaves like an ordinary popover. Other hosted tools
@@ -784,6 +803,8 @@ struct UtilitiesSection: View {
         case .screenshot: return showScreenshot
         case .screenRecorder: return showScreenRecorder
         case .portManager: return showPortManager
+        case .androidLink: return showAndroidLink
+        case .usbTethering: return showUSBTethering
         }
     }
 
@@ -1028,6 +1049,22 @@ struct UtilitiesSection: View {
                                 showsDragHandle: true,
                                 visibility: $showPortManager,
                                 action: { showPortManagerPanel = true })
+        case .androidLink:
+            UtilityActionButton(title: FeatureStrings.androidLink(l10n.language).title,
+                                caption: FeatureStrings.androidLink(l10n.language).panelCaption,
+                                systemImage: "iphone.and.arrow.forward",
+                                isEditing: editing,
+                                showsDragHandle: true,
+                                visibility: $showAndroidLink,
+                                action: { showAndroidLinkPanel = true })
+        case .usbTethering:
+            UtilityActionButton(title: FeatureStrings.usbTethering(l10n.language).title,
+                                caption: FeatureStrings.usbTethering(l10n.language).panelCaption,
+                                systemImage: "personalhotspot",
+                                isEditing: editing,
+                                showsDragHandle: true,
+                                visibility: $showUSBTethering,
+                                action: { showUSBTetheringPanel = true })
         }
     }
 
@@ -1105,6 +1142,8 @@ struct UtilitiesSection: View {
         showQuickLauncher = true
         showCommandBar = true
         showPortManager = true
+        showAndroidLink = true
+        showUSBTethering = true
     }
 
     private func grantAccessibility() {

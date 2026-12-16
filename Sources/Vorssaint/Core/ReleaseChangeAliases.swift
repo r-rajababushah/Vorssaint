@@ -114,6 +114,7 @@ enum ReleaseChangeAliases {
             "brightness overlay", "brightness panel"]
         case .extraBrightness: return ["extra brightness", "xdr"]
         case .bluetoothSleep: return ["bluetooth on sleep", "bluetooth power", "bluetooth off during sleep"]
+        case .batteryProtection: return ["battery protection", "charging limit", "charge limit", "90%"]
         case .quickLauncher: return ["quick panel", "quick launcher"]
         case .quickToggles: return ["quick toggles"]
         case .quitApps: return ["quit apps", "quit all apps"]
@@ -141,6 +142,8 @@ enum ReleaseChangeAliases {
         case .wallpaper: return [.exact("Wallpaper"), "wallpaper gallery", "wallpapers"]
         case .killProcess: return ["kill process", "force kill", "process tree"]
         case .portManager: return ["port manager"]
+        case .androidLink: return ["android link", "android"]
+        case .usbTethering: return ["usb tethering", "android tethering", "rndis", "tethering"]
         case .notch: return ["dynamic island", "island", "islands", "notch", "volume keys", "volume key",
             "mute key", "volume feedback", "volume indicator", "volume notice", "new track indicator",
             "displays without a notch", "displays without a camera cutout"]

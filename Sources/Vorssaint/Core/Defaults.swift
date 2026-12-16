@@ -812,6 +812,30 @@ enum DefaultsKey {
     static let recorderSharingEnabled = "recorderSharingEnabled"
     static let panelUtilityScreenRecorder = "panelUtilityScreenRecorder"
     static let panelUtilityPortManager = "panelUtilityPortManager"
+    static let panelUtilityAndroidLink = "panelUtilityAndroidLink"
+    static let panelUtilityUSBTethering = "panelUtilityUSBTethering"
+
+    // Android Link — offline USB/Wi-Fi phone bridge.
+    static let androidLinkEnabled = "androidLinkEnabled"
+    static let androidLinkClipboardSync = "androidLinkClipboardSync"
+    static let androidLinkNotificationsEnabled = "androidLinkNotificationsEnabled"
+    static let androidLinkNotificationPopupEnabled = "androidLinkNotificationPopupEnabled"
+    static let androidLinkAllowRemoteLock = "androidLinkAllowRemoteLock"
+    static let androidLinkRequirePin = "androidLinkRequirePin"
+    static let androidLinkDownloadsFolder = "androidLinkDownloadsFolder"
+    static let androidLinkMirrorQuality = "androidLinkMirrorQuality"
+
+    // USB Tethering — Android-to-Mac RNDIS bridge, NCM/ECM monitor & ADB proxy.
+    static let usbTetheringEnabled = "usbTetheringEnabled"
+    static let usbTetheringAutoStart = "usbTetheringAutoStart"
+    static let usbTetheringPreferRoute = "usbTetheringPreferRoute"
+    static let usbTetheringADBSystemProxy = "usbTetheringADBSystemProxy"
+
+    // Battery Protection — hardware charging limit via AppleSMC.
+    static let batteryProtectionEnabled = "batteryProtectionEnabled"
+    static let batteryProtectionMode = "batteryProtectionMode"
+    static let batteryProtectionLimitPercent = "batteryProtectionLimitPercent"
+    static let batteryProtectionTopUpOnce = "batteryProtectionTopUpOnce"
 
     // Window Layout — snapping, global shortcuts and optional pointer gestures.
     static let windowLayoutShortcutsEnabled = "windowLayoutShortcutsEnabled"
@@ -1987,6 +2011,24 @@ enum Defaults {
         DefaultsKey.recorderSharingEnabled: true,
         DefaultsKey.panelUtilityScreenRecorder: true,
         DefaultsKey.panelUtilityPortManager: true,
+        DefaultsKey.panelUtilityAndroidLink: true,
+        DefaultsKey.panelUtilityUSBTethering: true,
+        DefaultsKey.androidLinkEnabled: true,
+        DefaultsKey.androidLinkClipboardSync: true,
+        DefaultsKey.androidLinkNotificationsEnabled: true,
+        DefaultsKey.androidLinkNotificationPopupEnabled: true,
+        DefaultsKey.androidLinkAllowRemoteLock: true,
+        DefaultsKey.androidLinkRequirePin: false,
+        DefaultsKey.androidLinkDownloadsFolder: "",
+        DefaultsKey.androidLinkMirrorQuality: AndroidLinkSupport.defaultMirrorQuality,
+        DefaultsKey.usbTetheringEnabled: true,
+        DefaultsKey.usbTetheringAutoStart: true,
+        DefaultsKey.usbTetheringPreferRoute: true,
+        DefaultsKey.usbTetheringADBSystemProxy: true,
+        DefaultsKey.batteryProtectionEnabled: true,
+        DefaultsKey.batteryProtectionMode: BatteryProtectionMode.balanced90.rawValue,
+        DefaultsKey.batteryProtectionLimitPercent: BatteryProtectionPolicy.defaultTargetPercent,
+        DefaultsKey.batteryProtectionTopUpOnce: false,
         DefaultsKey.screenshotShowCaptureMenuOnShortcut: true,
         DefaultsKey.recorderShowCaptureMenuOnShortcut: true,
         DefaultsKey.screenOCRShowCaptureMenuOnShortcut: false,

@@ -8,7 +8,7 @@ import Foundation
 /// below and the unit tests can reason about pages without pulling UI in.
 enum SettingsPage: Hashable {
     case general, features, energy, monitor
-    case mouse, switcher, dock, keyDebounce, superKey, cutPaste, autoQuit, quitProtection, cleaner, uninstaller, urlCleaner, homebrew, appUpdates, media, clipboard, windowLayout, shelf, quickTools, textSnippets, screenshot, radialMenu, commandBar, killProcess, portManager, notch, notchMascot
+    case mouse, switcher, dock, keyDebounce, superKey, cutPaste, autoQuit, quitProtection, cleaner, uninstaller, urlCleaner, homebrew, appUpdates, media, clipboard, windowLayout, shelf, quickTools, textSnippets, screenshot, radialMenu, commandBar, killProcess, portManager, androidLink, notch, notchMascot
     case shortcuts, advanced, about, releaseNotes, support
 }
 
@@ -21,6 +21,7 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
     case audioPriority
     case musicBlocking
     case keepAwake
+    case batteryProtection
     case brightness
     case extraBrightness
     case bluetoothSleep
@@ -62,6 +63,7 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
     case keyboardBrightnessShortcuts
     case fanControl
     case monitorAlerts
+    case usbTethering
     case windowMaximizer
 
     var page: SettingsPage {
@@ -69,7 +71,7 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
         case .panelConfiguration, .mixer, .audioPriority, .musicBlocking,
              .soundOutputSwitcher:
             return .general
-        case .keepAwake, .brightness, .extraBrightness, .bluetoothSleep: return .energy
+        case .keepAwake, .batteryProtection, .brightness, .extraBrightness, .bluetoothSleep: return .energy
         case .scrollDirection, .scrollZoom, .focusFollowsMouse, .smoothScroll, .linearScroll, .scrollSpeed, .mouseAcceleration, .mouseNavigation, .mouseButtonShortcuts,
              .middleClick, .mouseClickDebounce:
             return .mouse
@@ -83,6 +85,7 @@ enum SettingsSectionAnchor: String, CaseIterable, Hashable {
         case .screenshot, .screenshotScrolling, .screenRecorder, .colorPicker, .screenOCR, .screenQR:
             return .screenshot
         case .keyboardBrightnessShortcuts: return .shortcuts
+        case .usbTethering: return .androidLink
         case .fanControl, .monitorAlerts: return .monitor
         case .windowMaximizer: return .windowLayout
         }
@@ -389,6 +392,8 @@ extension AppFeature {
 
         case .keepAwake:
             return FeatureSettingsDestination(.energy, sectionAnchor: .keepAwake)
+        case .batteryProtection:
+            return FeatureSettingsDestination(.energy, sectionAnchor: .batteryProtection)
         case .brightness:
             return FeatureSettingsDestination(.energy, sectionAnchor: .brightness)
         case .extraBrightness:
@@ -413,6 +418,9 @@ extension AppFeature {
         case .uninstaller: return FeatureSettingsDestination(.uninstaller)
         case .killProcess: return FeatureSettingsDestination(.killProcess)
         case .portManager: return FeatureSettingsDestination(.portManager)
+        case .androidLink: return FeatureSettingsDestination(.androidLink)
+        case .usbTethering:
+            return FeatureSettingsDestination(.androidLink, sectionAnchor: .usbTethering)
         case .homebrew: return FeatureSettingsDestination(.homebrew)
         case .appUpdates: return FeatureSettingsDestination(.appUpdates)
         case .screenshot:
@@ -460,7 +468,7 @@ enum FeatureVisibilitySupport {
     /// always shows (General, Shortcuts, About and friends).
     static func features(for page: SettingsPage) -> [AppFeature] {
         switch page {
-        case .energy: return [.keepAwake, .brightness, .extraBrightness, .bluetoothSleep]
+        case .energy: return [.keepAwake, .batteryProtection, .brightness, .extraBrightness, .bluetoothSleep]
         case .monitor: return monitorFeatures
         case .mouse: return [.scrollInverter, .scrollHorizontal, .scrollZoom, .focusFollowsMouse, .smoothScroll, .linearScroll, .scrollSpeed, .mouseAcceleration, .mouseNavigation, .mouseButtonShortcuts,
                              .middleClick, .mouseClickDebounce]
@@ -482,6 +490,7 @@ enum FeatureVisibilitySupport {
         case .uninstaller: return [.uninstaller]
         case .killProcess: return [.killProcess]
         case .portManager: return [.portManager]
+        case .androidLink: return [.androidLink, .usbTethering]
         case .keyDebounce: return [.keyboardDebounce]
         case .superKey: return [.superKey]
         case .textSnippets: return [.textSnippets]

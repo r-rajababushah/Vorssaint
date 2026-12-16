@@ -57,6 +57,14 @@ final class UpdateService: ObservableObject {
         }
     }
 
+    private static var supportsOfficialReleaseUpdates: Bool {
+        #if arch(arm64)
+        return !AppInfo.isDeveloperBuild
+        #else
+        return false
+        #endif
+    }
+
     // MARK: - Scheduling
 
     /// Called at launch: checks shortly after start and then daily, if enabled.
@@ -75,6 +83,7 @@ final class UpdateService: ObservableObject {
             }
             return
         }
+        guard Self.supportsOfficialReleaseUpdates else { return }
         configureAutomaticChecks()
         if autoCheckEnabled {
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
@@ -111,6 +120,12 @@ final class UpdateService: ObservableObject {
                 availableNotes = nil
             }
             lastChecked = Date()
+            return
+        }
+        guard Self.supportsOfficialReleaseUpdates else {
+            availableNotes = nil
+            lastChecked = Date()
+            state = manual ? .failed("Official releases ship for Apple Silicon only; rebuild from source to update") : .upToDate
             return
         }
         if case .checking = state { return }
@@ -193,7 +208,7 @@ final class UpdateService: ObservableObject {
     /// or the panel opens, so a new release surfaces promptly without hammering the
     /// API. The hourly timer is the floor; this makes it feel immediate.
     func checkIfStale(maxAge: TimeInterval = 15 * 60) {
-        if AppInfo.isDeveloperBuild { return }
+        guard Self.supportsOfficialReleaseUpdates else { return }
         guard autoCheckEnabled else { return }
         switch state {
         case .checking, .downloading, .installing: return
@@ -206,7 +221,7 @@ final class UpdateService: ObservableObject {
     // MARK: - Download & install
 
     func downloadAndInstall() {
-        if AppInfo.isDeveloperBuild { return }  // never replace the local dev build over itself
+        guard Self.supportsOfficialReleaseUpdates else { return }  // never replace dev or Intel self-builds with arm64 DMG
         guard let downloadURL else { return }
         // Pre-flight BEFORE spending the download: a translocated app or one
         // running from a read-only volume (the mounted DMG) can never be

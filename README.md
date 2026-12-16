@@ -142,6 +142,8 @@ Reorder or hide panel sections, choose a compact layout, and export settings to 
 - **Radial menu.** Open a customizable wheel of apps, files, shortcuts and tools around the pointer, with profiles and submenus.
 - **Scratchpad.** Keep autosaved notes in tabs, with Markdown preview and export, in a floating window or Dynamic Island.
 - **Cleaning Mode.** Lock keyboard input while cleaning, with a black screen or a small visible indicator.
+- **Android Link.** Pair Android devices over Wi-Fi or USB for synced notifications, clipboard sharing, file transfers, live screen mirroring, and remote lock/find using the [`AndroidApp/`](AndroidApp/README.md) companion app.
+- **USB Tethering.** Bridge Android USB RNDIS tethering into macOS virtual Ethernet (`feth`), monitor CDC-NCM/ECM interfaces, or use the ADB local proxy (`127.0.0.1:8767`).
 
 ### Capture and create
 
@@ -165,6 +167,7 @@ Reorder or hide panel sections, choose a compact layout, and export settings to 
 ### Energy and display
 
 - **Keep awake.** Keep your Mac working on a timer, with the lid closed, or while selected apps, power or external displays are present.
+- **Battery protection.** Enforce a hardware AppleSMC charge limit (such as 90% balanced mode or a custom limit) with an optional one-time top-up to 100%.
 - **Displays.** Control individual displays and brightness, with hardware control where supported, half or quarter steps for the brightness keys, optional extra dimming below a monitor's minimum, software dimming as a fallback, and the volume and mute of a monitor's built-in speakers. Give external monitors with distinct serial numbers a custom name in Energy settings to tell their sliders apart.
 - **Extra brightness.** Use a MacBook Pro XDR display's HDR headroom to go beyond its normal maximum brightness.
 - **Bluetooth on sleep.** Disconnect Bluetooth during sleep and restore it on wake only if Vorssaint turned it off.
@@ -209,19 +212,21 @@ See the [permissions guide](docs/PERMISSIONS.md) for which features need access 
 
 ## What you need
 
-- A Mac with Apple Silicon
+- An Apple Silicon (`arm64`) or Intel (`x86_64`) Mac
 - macOS 14 Sonoma or newer
 
 ### Build it yourself
 
 ```sh
-git clone https://github.com/vorssaint/vorssaint-utils.git
-cd vorssaint-utils
-./build.sh --dev            # build the separate Developer variant
+./build.sh --dev            # build the separate Developer variant for this Mac's arch
 ./build.sh --dev --install  # install and launch it
+./build.sh --arch=x86_64    # target Intel explicitly (or --arch=arm64)
+./Tools/make-dmg.sh         # package a .dmg in dist/
 ```
 
-Xcode Command Line Tools are the only requirement. The [contributing guide](CONTRIBUTING.md) covers the layout and conventions. Official builds come only from the maintainer: the GPL covers the source, while the Vorssaint name, icon and look are covered by [TRADEMARKS.md](TRADEMARKS.md), so forks need their own identity.
+See [`AndroidApp/README.md`](AndroidApp/README.md) to build the Android companion APK.
+
+Xcode Command Line Tools are the only requirement for the macOS app. The [contributing guide](CONTRIBUTING.md) covers the layout and conventions. Official builds come only from the maintainer: the GPL covers the source, while the Vorssaint name, icon and look are covered by [TRADEMARKS.md](TRADEMARKS.md), so redistributed forks need their own identity.
 
 ## When something misbehaves
 

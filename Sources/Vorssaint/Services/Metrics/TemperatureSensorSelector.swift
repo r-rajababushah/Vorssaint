@@ -182,7 +182,14 @@ enum TemperatureSensorSelector {
     static func isCPUTemperatureKey(_ key: String,
                                     platform: CPUTemperaturePlatform) -> Bool {
         if key.hasPrefix("Tp") || key.hasPrefix("Te") { return true }
-        return platform == .appleM3Family && key.hasPrefix("Tf")
+        if platform == .appleM3Family && key.hasPrefix("Tf") { return true }
+        return platform == .generic && key.hasPrefix("TC") && key != "TCGC"
+    }
+
+    static func isGPUTemperatureKey(_ key: String,
+                                    platform: CPUTemperaturePlatform = .generic) -> Bool {
+        if key.hasPrefix("Tg") { return true }
+        return platform == .generic && (key.hasPrefix("TG") || key == "TCGC")
     }
 
     static func stabilizedTemperature(_ reading: Double?,

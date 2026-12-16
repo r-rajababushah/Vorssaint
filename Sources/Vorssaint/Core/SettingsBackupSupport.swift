@@ -191,6 +191,7 @@ enum SettingsBackupSupport {
         DefaultsKey.wallpaperExcludedOwnPaths,
         DefaultsKey.recorderSaveFolder,
         DefaultsKey.screenshotSaveFolder,
+        DefaultsKey.androidLinkDownloadsFolder,
         DefaultsKey.musicBlockReplacementPath,
         // A local watermark file is authority on this Mac, not portable data.
         DefaultsKey.mediaImageWatermarkLogoPath,
@@ -217,6 +218,7 @@ enum SettingsBackupSupport {
         DefaultsKey.fanControlRecoveryNeeded,
         DefaultsKey.fanControlUnregisterPending,
         DefaultsKey.fanControlInterruptedStop,
+        DefaultsKey.batteryProtectionTopUpOnce,
         DefaultsKey.fanControlDismissedStop,
         DefaultsKey.fanControlHelperVersion,
         // Control left running on one Mac must not start fans on another.

@@ -24,3 +24,23 @@ CLAUDE.md
 *.xcodeproj
 xcuserdata/
 .swiftpm/
+
+# Android / Gradle local caches & build outputs
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+AndroidApp/.gradle/
+AndroidApp/.kotlin/
+AndroidApp/local.properties
+AndroidApp/app/build/
+AndroidApp/build/
+

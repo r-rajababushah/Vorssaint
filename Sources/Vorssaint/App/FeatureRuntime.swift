@@ -336,6 +336,11 @@ final class FeatureRuntime: ObservableObject {
         .brightness: { BrightnessService.shared.syncWithPreferences() },
         .extraBrightness: { ExtraBrightnessService.shared.syncWithPreferences() },
         .bluetoothSleep: { BluetoothSleepService.shared.syncWithPreferences() },
+        .batteryProtection: {
+            Task { @MainActor in
+                BatteryProtectionService.shared.syncWithPreferences()
+            }
+        },
         .quickLauncher: { QuickLauncherService.shared.syncWithPreferences() },
         .colorPicker: {
             ScreenCaptureService.shared.syncWithPreferences()
@@ -410,6 +415,20 @@ final class FeatureRuntime: ObservableObject {
             }
         },
         .appUpdates: { AppUpdatesService.shared.syncWithPreferences() },
+        .androidLink: {
+            Task { @MainActor in
+                if AppFeature.androidLink.isAvailable {
+                    AndroidLinkService.shared.startIfEnabled()
+                } else {
+                    AndroidLinkService.shared.stop()
+                }
+            }
+        },
+        .usbTethering: {
+            Task { @MainActor in
+                USBTetheringService.shared.syncWithPreferences()
+            }
+        },
         .uninstaller: { TrashAppWatcher.shared.syncWithPreferences() },
         .monitorCPU: { FeatureRuntime.syncMonitor() },
         .monitorGPU: { FeatureRuntime.syncMonitor() },
@@ -425,6 +444,8 @@ final class FeatureRuntime: ObservableObject {
             if needsRecovery || defaults.bool(forKey: DefaultsKey.fanControlUnregisterPending)
                 || (!AppFeature.fanControl.isAvailable && hasRegisteredHelper) {
                 FanControlService.shared.syncWithPreferences()
+            } else if AppFeature.fanControl.isAvailable {
+                FanControlService.shared.repairStaleRegistrationOnLaunchIfNeeded()
             }
         },
     ]

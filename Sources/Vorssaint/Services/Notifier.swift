@@ -12,8 +12,23 @@ enum Notifier {
         "com.vorssaint.notification.whatsapp-organizer.transaction"
     private static let whatsAppOrganizerCategoryIdentifier =
         "com.vorssaint.notification.whatsapp-organizer"
+    private static let androidPhoneReplyActionIdentifier =
+        "com.vorssaint.notification.android-phone.reply"
+    private static let androidPhoneDismissActionIdentifier =
+        "com.vorssaint.notification.android-phone.dismiss"
+    private static let androidPhoneKeyUserInfoKey =
+        "com.vorssaint.notification.android-phone.key"
+    private static let androidPhoneReplyCategoryIdentifier =
+        "com.vorssaint.notification.android-phone.reply-category"
+    private static let androidPhoneBasicCategoryIdentifier =
+        "com.vorssaint.notification.android-phone.basic-category"
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "vorssaint",
                                     category: "notifications")
+
+    enum AndroidPhoneNotificationAction: Equatable {
+        case reply(key: String, text: String)
+        case dismiss(key: String)
+    }
 
     static func requestPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, error in
@@ -42,13 +57,17 @@ enum Notifier {
             identifier: whatsAppOrganizerUndoActionIdentifier,
             title: undoTitle,
             options: [.foreground])
-        center.setNotificationCategories([
-            UNNotificationCategory(identifier: whatsAppOrganizerCategoryIdentifier,
-                                   actions: [undo], intentIdentifiers: [], options: []),
-        ])
-        post(title: title, body: body,
-             categoryIdentifier: whatsAppOrganizerCategoryIdentifier,
-             userInfo: [whatsAppOrganizerTransactionKey: transactionID.uuidString])
+        center.getNotificationCategories { existing in
+            var categories = existing.filter { $0.identifier != whatsAppOrganizerCategoryIdentifier }
+            categories.insert(
+                UNNotificationCategory(identifier: whatsAppOrganizerCategoryIdentifier,
+                                       actions: [undo], intentIdentifiers: [], options: [])
+            )
+            center.setNotificationCategories(categories)
+            post(title: title, body: body,
+                 categoryIdentifier: whatsAppOrganizerCategoryIdentifier,
+                 userInfo: [whatsAppOrganizerTransactionKey: transactionID.uuidString])
+        }
     }
 
     static func whatsAppOrganizerTransactionID(from response: UNNotificationResponse) -> UUID? {
@@ -58,8 +77,80 @@ enum Notifier {
         return UUID(uuidString: raw)
     }
 
-    private static func post(title: String,
+    static func postPhoneNotification(key: String,
+                                      title: String,
+                                      subtitle: String,
+                                      body: String,
+                                      canReply: Bool,
+                                      replyLabel: String,
+                                      replyPlaceholder: String,
+                                      dismissLabel: String) {
+        guard Bundle.main.bundleIdentifier != nil else { return }
+        let center = UNUserNotificationCenter.current()
+        let replyAction = UNTextInputNotificationAction(
+            identifier: androidPhoneReplyActionIdentifier,
+            title: replyLabel,
+            options: [],
+            textInputButtonTitle: replyLabel,
+            textInputPlaceholder: replyPlaceholder
+        )
+        let dismissAction = UNNotificationAction(
+            identifier: androidPhoneDismissActionIdentifier,
+            title: dismissLabel,
+            options: [.destructive]
+        )
+        let replyCategory = UNNotificationCategory(
+            identifier: androidPhoneReplyCategoryIdentifier,
+            actions: [replyAction, dismissAction],
+            intentIdentifiers: [],
+            options: []
+        )
+        let basicCategory = UNNotificationCategory(
+            identifier: androidPhoneBasicCategoryIdentifier,
+            actions: [dismissAction],
+            intentIdentifiers: [],
+            options: []
+        )
+        center.getNotificationCategories { existing in
+            var categories = existing.filter {
+                $0.identifier != androidPhoneReplyCategoryIdentifier
+                    && $0.identifier != androidPhoneBasicCategoryIdentifier
+            }
+            categories.insert(replyCategory)
+            categories.insert(basicCategory)
+            center.setNotificationCategories(categories)
+            post(
+                requestIdentifier: "android-phone-\(key)",
+                title: title,
+                subtitle: subtitle.isEmpty ? nil : subtitle,
+                body: body,
+                sound: .default,
+                categoryIdentifier: canReply
+                    ? androidPhoneReplyCategoryIdentifier
+                    : androidPhoneBasicCategoryIdentifier,
+                userInfo: [androidPhoneKeyUserInfoKey: key]
+            )
+        }
+    }
+
+    static func androidPhoneAction(from response: UNNotificationResponse) -> AndroidPhoneNotificationAction? {
+        guard let key = response.notification.request.content.userInfo[
+            androidPhoneKeyUserInfoKey] as? String else { return nil }
+        if response.actionIdentifier == androidPhoneReplyActionIdentifier,
+           let textResponse = response as? UNTextInputNotificationResponse {
+            return .reply(key: key, text: textResponse.userText)
+        }
+        if response.actionIdentifier == androidPhoneDismissActionIdentifier {
+            return .dismiss(key: key)
+        }
+        return nil
+    }
+
+    private static func post(requestIdentifier: String = UUID().uuidString,
+                             title: String,
+                             subtitle: String? = nil,
                              body: String,
+                             sound: UNNotificationSound? = nil,
                              categoryIdentifier: String?,
                              userInfo: [AnyHashable: Any],
                              completion: ((Bool) -> Void)? = nil) {
@@ -78,10 +169,12 @@ enum Notifier {
             }
             let content = UNMutableNotificationContent()
             content.title = title
+            if let subtitle { content.subtitle = subtitle }
             content.body = body
+            if let sound { content.sound = sound }
             if let categoryIdentifier { content.categoryIdentifier = categoryIdentifier }
             content.userInfo = userInfo
-            let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+            let request = UNNotificationRequest(identifier: requestIdentifier, content: content, trigger: nil)
             center.add(request) { error in
                 if let error {
                     log.error("notification delivery failed: \(error.localizedDescription, privacy: .public)")

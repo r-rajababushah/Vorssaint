@@ -50,6 +50,13 @@ struct PowerSection: View {
                         }
                     }
                 }
+                if !editing,
+                   AppFeature.batteryProtection.isAvailable,
+                   PowerSampler.hasInternalBattery,
+                   BatteryProtectionService.shared.isSupportedHardware {
+                    Divider()
+                    BatteryProtectionPanelRow()
+                }
             }
             .panelCard()
         }

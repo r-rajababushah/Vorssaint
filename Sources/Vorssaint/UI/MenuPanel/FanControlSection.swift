@@ -305,6 +305,12 @@ struct FanControlCardContent: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
                 .frame(maxWidth: .infinity)
+        } else if accessState == .enabled, error == .helperUnavailable, !systemControlUnconfirmed {
+            Button(strings.allowControl, action: authorize)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .disabled(isWorking)
+                .frame(maxWidth: .infinity)
         } else if accessState == .enabled, controlsCanAppear {
             switch mode {
             case .system:

@@ -159,7 +159,12 @@ final class FanControlService: ObservableObject {
         case .requiresApproval:
             SMAppService.openSystemSettingsLoginItems()
         case .enabled:
-            requestStatus()
+            if error == .helperUnavailable, !awaitingSystemControl, !hadActiveControl,
+               !UserDefaults.standard.bool(forKey: DefaultsKey.fanControlRecoveryNeeded) {
+                reRegisterHelper(current: Self.helperVersion)
+            } else {
+                requestStatus()
+            }
         case .unavailable:
             error = .helperUnavailable
         case .notRegistered:
@@ -644,7 +649,12 @@ final class FanControlService: ObservableObject {
                 else { self.checkUnregisterStatus(response) }
                 return
             }
-            guard let response else { return }
+            guard let response else {
+                if checkRegistration {
+                    self.replaceUnreachableRegistrationIfNeeded()
+                }
+                return
+            }
             self.applyStatus(response)
             // Bootstrap unversioned registrations. A compatible reply can also
             // come from an older daemon awaiting replacement after recovery.
@@ -810,6 +820,100 @@ final class FanControlService: ObservableObject {
         // register() then moves it to the user-approval state.
         case .notFound: accessState = .notRegistered
         @unknown default: accessState = .unavailable
+        }
+    }
+
+    private func replaceUnreachableRegistrationIfNeeded() {
+        let current = Self.helperVersion
+        guard panelIsVisible, Self.helperAwaitsRegistration,
+              AppFeature.fanControl.isAvailable,
+              accessState == .enabled,
+              registrationAttemptedVersion != current,
+              !awaitingSystemControl, !hadActiveControl, !checkingUnregister,
+              !UserDefaults.standard.bool(forKey: DefaultsKey.fanControlRecoveryNeeded) else { return }
+        reRegisterHelper(current: current)
+    }
+
+    func repairStaleRegistrationOnLaunchIfNeeded() {
+        refreshAccessState()
+        let current = Self.helperVersion
+        let registered = UserDefaults.standard.string(forKey: DefaultsKey.fanControlHelperVersion) ?? ""
+        guard AppFeature.fanControl.isAvailable,
+              accessState == .enabled,
+              !awaitingSystemControl, !hadActiveControl, !checkingUnregister,
+              !UserDefaults.standard.bool(forKey: DefaultsKey.fanControlRecoveryNeeded),
+              !UserDefaults.standard.bool(forKey: DefaultsKey.fanControlUnregisterPending),
+              registered != current,
+              registrationAttemptedVersion != current,
+              requestInFlight == nil else { return }
+        let generation = beginRequest(.read)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            guard let self, self.finishRequest(generation, response: nil) else { return }
+            self.connection?.invalidate()
+            self.connection = nil
+            guard !self.awaitingSystemControl, !self.hadActiveControl, !self.checkingUnregister,
+                  !UserDefaults.standard.bool(forKey: DefaultsKey.fanControlRecoveryNeeded) else { return }
+            self.reRegisterHelper(current: current)
+        }
+        send({ proxy, reply in proxy.status(withReply: reply) }) { response in
+            guard self.finishRequest(generation, response: response) else { return }
+            if let response {
+                self.applyStatus(response)
+                if registered.isEmpty {
+                    UserDefaults.standard.set(current, forKey: DefaultsKey.fanControlHelperVersion)
+                }
+                if !response.snapshot.isCooling {
+                    self.connection?.invalidate()
+                    self.connection = nil
+                    if !registered.isEmpty, registered != current,
+                       !self.awaitingSystemControl, !self.checkingUnregister,
+                       !UserDefaults.standard.bool(forKey: DefaultsKey.fanControlRecoveryNeeded) {
+                        self.reRegisterHelper(current: current)
+                    }
+                }
+                return
+            }
+            self.connection?.invalidate()
+            self.connection = nil
+            guard !self.awaitingSystemControl, !self.hadActiveControl, !self.checkingUnregister,
+                  !UserDefaults.standard.bool(forKey: DefaultsKey.fanControlRecoveryNeeded) else { return }
+            self.reRegisterHelper(current: current)
+        }
+    }
+
+    private func reRegisterHelper(current: String) {
+        registrationAttemptedVersion = current
+        connection?.invalidate()
+        connection = nil
+        let generation = beginRequest(.replaceRegistration)
+        isWorking = true
+        Self.appService.unregister { error in
+            DispatchQueue.main.async {
+                guard generation == self.requestGeneration else { return }
+                self.requestInFlight = nil
+                self.isWorking = false
+                if error == nil {
+                    UserDefaults.standard.removeObject(forKey: DefaultsKey.fanControlHelperVersion)
+                }
+                self.refreshAccessState()
+                guard AppFeature.fanControl.isAvailable else {
+                    self.restoreThenUnregister()
+                    return
+                }
+                guard error == nil else {
+                    self.error = .helperUnavailable
+                    return
+                }
+                do {
+                    try Self.appService.register()
+                    UserDefaults.standard.set(current, forKey: DefaultsKey.fanControlHelperVersion)
+                    self.refreshAccessState()
+                    if self.panelIsVisible, self.accessState == .enabled { self.requestStatus() }
+                } catch {
+                    self.refreshAccessState()
+                    self.error = self.accessState == .requiresApproval ? .authorizationRequired : .helperUnavailable
+                }
+            }
         }
     }
 

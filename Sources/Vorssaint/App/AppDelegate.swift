@@ -370,6 +370,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         ExtraBrightnessService.shared.stop()
         ProcessUsageService.shared.stopNetworkMonitoring(force: true)
         URLCleanerService.shared.stop()
+        if AppFeature.androidLink.isAvailable { AndroidLinkService.shared.stop() }
+        if AppFeature.usbTethering.isAvailable { USBTetheringService.shared.stop() }
         FocusFollowsMouseService.shared.stop()
         WindowMaximizer.shared.stop()
         WindowLayoutService.shared.suspend()
@@ -2979,11 +2981,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
 extension AppDelegate: UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound, .list])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         if let transactionID = Notifier.whatsAppOrganizerTransactionID(from: response) {
             DispatchQueue.main.async {
                 WhatsAppDownloadOrganizer.shared.undoLastRun(transactionID: transactionID)
+            }
+        } else if let action = Notifier.androidPhoneAction(from: response) {
+            Task { @MainActor in
+                switch action {
+                case .reply(let key, let text):
+                    AndroidLinkService.shared.replyToNotification(key: key, text: text)
+                case .dismiss(let key):
+                    AndroidLinkService.shared.dismissNotification(key: key)
+                }
             }
         }
         completionHandler()

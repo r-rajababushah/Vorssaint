@@ -55,6 +55,10 @@ struct EnergySettings: View {
                         .settingsSectionAnchor(.keepAwake, cornerRadius: 16)
                     keepAwakeOptionsCard
                 }
+                if (focus == nil || focus == .batteryProtection), AppFeature.batteryProtection.isAvailable {
+                    BatteryProtectionSettingsCard()
+                        .settingsSectionAnchor(.batteryProtection, cornerRadius: 16)
+                }
                 if (focus == nil || focus == .brightness), AppFeature.brightness.isAvailable {
                     displaysCard
                         .settingsSectionAnchor(.brightness, cornerRadius: 16)
@@ -90,6 +94,9 @@ struct EnergySettings: View {
         if focus == nil || focus == .keepAwake {
             awake.refreshPasswordlessStatus()
         }
+        if focus == nil || focus == .batteryProtection {
+            BatteryProtectionService.shared.refresh()
+        }
         if focus == nil || focus == .extraBrightness {
             ExtraBrightnessService.shared.syncWithPreferences()
         }
@@ -102,6 +109,7 @@ struct EnergySettings: View {
     private var pageTitle: String {
         switch focus {
         case .keepAwake: return l10n.s.keepAwakeTitle
+        case .batteryProtection: return FeatureStrings.batteryProtection(l10n.language).title
         case .brightness: return FeatureStrings.brightness(l10n.language).pageTitle
         case .extraBrightness: return l10n.s.extraBrightnessName
         case .bluetoothSleep: return FeatureStrings.bluetoothSleep(l10n.language).pageTitle
@@ -112,6 +120,7 @@ struct EnergySettings: View {
     private var pageDescription: String {
         switch focus {
         case .keepAwake: return FeatureStrings.hub(l10n.language).descKeepAwake
+        case .batteryProtection: return FeatureStrings.batteryProtection(l10n.language).hubDescription
         case .brightness: return FeatureStrings.brightness(l10n.language).hubDescription
         case .extraBrightness: return FeatureStrings.hub(l10n.language).descExtraBrightness
         case .bluetoothSleep: return FeatureStrings.bluetoothSleep(l10n.language).hubDescription

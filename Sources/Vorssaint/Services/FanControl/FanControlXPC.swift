@@ -2,10 +2,8 @@
 // Copyright (C) 2026 Vorssaint
 
 import Foundation
-#if VORSSAINT_DEVELOPMENT
 import Security
 import CryptoKit
-#endif
 
 enum FanControlIdentifiers {
     static let teamID = "3D485NHW29"
@@ -20,29 +18,26 @@ enum FanControlIdentifiers {
     static let plistName = "\(helperID).plist"
 
     static var appCodeRequirement: String {
-        #if VORSSAINT_DEVELOPMENT
-        guard let hash = self.currentLeafCertificateSHA1() else {
-            return "identifier \"\(appBundleID)\" and certificate leaf = H\"0000000000000000000000000000000000000000\""
-        }
-        return "identifier \"\(appBundleID)\" and certificate leaf = H\"\(hash)\""
-        #else
-        return "anchor apple generic and certificate leaf[subject.OU] = \"\(teamID)\" and identifier \"\(appBundleID)\""
-        #endif
+        self.codeRequirement(for: self.appBundleID)
     }
 
     static var helperCodeRequirement: String {
-        #if VORSSAINT_DEVELOPMENT
-        guard let hash = self.currentLeafCertificateSHA1() else {
-            return "identifier \"\(helperID)\" and certificate leaf = H\"0000000000000000000000000000000000000000\""
-        }
-        return "identifier \"\(helperID)\" and certificate leaf = H\"\(hash)\""
-        #else
-        return "anchor apple generic and certificate leaf[subject.OU] = \"\(teamID)\" and identifier \"\(helperID)\""
-        #endif
+        self.codeRequirement(for: self.helperID)
     }
 
-    #if VORSSAINT_DEVELOPMENT
-    private static func currentLeafCertificateSHA1() -> String? {
+    private static func codeRequirement(for bundleID: String) -> String {
+        if let signingInfo = self.currentSigningInfo(),
+           let currentTeamID = signingInfo[kSecCodeInfoTeamIdentifier as String] as? String,
+           currentTeamID == self.teamID {
+            return "anchor apple generic and certificate leaf[subject.OU] = \"\(self.teamID)\" and identifier \"\(bundleID)\""
+        }
+        guard let hash = self.leafCertificateSHA1(from: self.currentSigningInfo()) else {
+            return "identifier \"\(bundleID)\" and certificate leaf = H\"0000000000000000000000000000000000000000\""
+        }
+        return "identifier \"\(bundleID)\" and certificate leaf = H\"\(hash)\""
+    }
+
+    private static func currentSigningInfo() -> [String: Any]? {
         var dynamicCode: SecCode?
         guard SecCodeCopySelf([], &dynamicCode) == errSecSuccess,
               let selfCode = dynamicCode else {
@@ -60,8 +55,12 @@ enum FanControlIdentifiers {
               let info = signingInfo as? [String: Any] else {
             return nil
         }
+        return info
+    }
 
-        guard let certificates = info[kSecCodeInfoCertificates as String] as? [SecCertificate],
+    private static func leafCertificateSHA1(from info: [String: Any]?) -> String? {
+        guard let info,
+              let certificates = info[kSecCodeInfoCertificates as String] as? [SecCertificate],
               let leaf = certificates.first else {
             return nil
         }
@@ -70,7 +69,6 @@ enum FanControlIdentifiers {
         let digest = Insecure.SHA1.hash(data: data)
         return digest.map { String(format: "%02x", $0) }.joined()
     }
-    #endif
 }
 
 @objc protocol FanControlXPCProtocol {
@@ -81,6 +79,14 @@ enum FanControlIdentifiers {
     func restoreAutomatic(withReply reply: @escaping (Data) -> Void)
     func restoreOwnedControl(withReply reply: @escaping (Data) -> Void)
     func prepareForUnregister(withReply reply: @escaping (Data) -> Void)
+    func batteryProtectionStatus(withReply reply: @escaping (Data) -> Void)
+    func applyBatteryProtectionLimit(_ rawPercent: Int, inhibitCharging: Bool, withReply reply: @escaping (Data) -> Void)
+    func restoreBatteryCharging(withReply reply: @escaping (Data) -> Void)
+    func usbTetheringStatus(withReply reply: @escaping (Data) -> Void)
+    func startUSBTetheringRNDIS(_ requestData: Data, withReply reply: @escaping (Data) -> Void)
+    func stopUSBTethering(withReply reply: @escaping (Data) -> Void)
+    func renewUSBTetheringDHCP(_ requestData: Data, withReply reply: @escaping (Data) -> Void)
+    func setUSBTetheringLocalProxy(_ requestData: Data, withReply reply: @escaping (Data) -> Void)
 }
 
 enum FanControlIPC {
